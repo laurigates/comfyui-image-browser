@@ -90,5 +90,16 @@ test.describe("info panel", () => {
     expect(Math.round(p.width)).toBe(vw);
     const bar = await page.locator(".ib-lb-bar").boundingBox();
     expect(p.y + p.height).toBeLessThanOrEqual(bar.y + 0.5);
+    // The value, not the Copy button, takes the row's width (#143 review: a
+    // two-class rule outranked the phone layout and left the value 72px wide).
+    const row = panel.locator(".ib-meta-row").first();
+    const v = await row.locator(".ib-meta-v").boundingBox();
+    const copy = await row.locator(".ib-meta-copy").boundingBox();
+    expect(v.width).toBeGreaterThan(copy.width * 2);
+    // The ‹ › controls clear the sheet, so a tap on a Copy cannot navigate.
+    for (const sel of [".ib-lb-prev", ".ib-lb-next"]) {
+      const b = await page.locator(sel).boundingBox();
+      if (b) expect(b.y + b.height).toBeLessThanOrEqual(p.y + 0.5);
+    }
   });
 });

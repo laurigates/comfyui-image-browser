@@ -94,7 +94,7 @@ import {
 } from "./api.js";
 import { DOCK_CSS, installDock } from "./dock.js";
 import { labelParts } from "./label.js";
-import { openLightbox } from "./lightbox.js";
+import { type LightboxHandle, openLightbox } from "./lightbox.js";
 import { META_LOADING_HTML, renderMeta, wireMetaCopy } from "./meta-view.js";
 // The rest of the mark-sensitive control stays per-pack — `tagRequestBody`,
 // `markSensitiveHTML` and `hasSensitiveTag` have deliberately diverged from
@@ -548,6 +548,8 @@ export function openImageBrowser(): ModalShellController {
   // but onClose below closes over it, so it is declared here and nulled on
   // teardown rather than being a const the closure would read in its TDZ.
   let disposeBackGuard: (() => void) | null = null;
+  /** The open lightbox, if any — disposed with the shell. */
+  let viewer: LightboxHandle<ListingFile> | null = null;
 
   const modal = openModalShell({
     title: "Image Browser",
@@ -580,6 +582,9 @@ export function openImageBrowser(): ModalShellController {
       // as the observer: nothing scheduled may outlive the modal).
       scroller.dispose();
       window.removeEventListener("keydown", onWindowKey, true);
+      // A viewer left open would keep its document key handler past the shell.
+      viewer?.dispose();
+      viewer = null;
       dock.dispose();
       disposeBackGuard?.();
       disposeBackGuard = null;
@@ -1728,7 +1733,7 @@ export function openImageBrowser(): ModalShellController {
   function openViewer(f: ListingFile): void {
     if (!prepareFullOpen(f)) return;
     const rated = new Set<ListingFile>();
-    openLightbox<ListingFile>(f, {
+    viewer = openLightbox<ListingFile>(f, {
       shell: modal,
       files: () => renderedFiles,
       name: (x) => x.name,
@@ -1760,6 +1765,7 @@ export function openImageBrowser(): ModalShellController {
           ? fetchMetadata(fileType(x), fileSub(x), x.name, state.absPath)
           : null,
       onClose: (last) => {
+        viewer = null;
         // Stars set in the viewer, onto the cards underneath. ratingOf reads
         // the value persistRating settled on, not the optimistic one.
         for (const x of rated) {

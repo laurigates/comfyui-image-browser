@@ -121,6 +121,12 @@ export interface LightboxDeps<F> {
 
 export interface LightboxHandle<F> {
   close: () => void;
+  /**
+   * Tear down because the SHELL is closing: drop the viewer's key handler
+   * without handing the shell's back (it is being torn down too) and without
+   * onClose (there is no grid left to focus).
+   */
+  dispose: () => void;
   current: () => F | null;
 }
 
@@ -183,6 +189,12 @@ export function openLightbox<F>(start: F, deps: LightboxDeps<F>): LightboxHandle
       }
       p = read;
       metaCache.set(f, p);
+      // Successes are read once per viewer; a failure is not remembered, so the
+      // next visit (or an `i` off/on) retries a transient error.
+      const settled = p;
+      settled.catch(() => {
+        if (metaCache.get(f) === settled) metaCache.delete(f);
+      });
     }
     info.innerHTML = `<div class="ib-lb-info-head">Metadata</div>${META_LOADING_HTML}`;
     p.then(
@@ -403,7 +415,14 @@ export function openLightbox<F>(start: F, deps: LightboxDeps<F>): LightboxHandle
   document.addEventListener("keydown", onKey, true);
   shell.dialog.appendChild(root);
   show(start);
-  return { close, current: () => current };
+  function dispose(): void {
+    if (closed) return;
+    closed = true;
+    document.removeEventListener("keydown", onKey, true);
+    root.remove();
+  }
+
+  return { close, dispose, current: () => current };
 }
 
 const CSS = `
@@ -509,5 +528,14 @@ const CSS = `
     }
     .ib-lb.has-info .ib-lb-stage { right: 0; }
     .ib-lb.has-info .ib-lb-next { right: 12px; }
+    /* The sheet covers at most the lower half (above the bar), so lift ‹ ›
+       into the upper quarter: centred, they sat on the sheet's Copy column. */
+    .ib-lb.has-info .ib-lb-nav { top: calc(25% - 22px); }
+}
+/* browser.ts stacks the label above value+Copy at this width with a
+   one-class rule; the two-class desktop columns above would outrank it and
+   squeeze the value into the 72px label track. */
+@media (max-width: 600px) {
+    .ib-lb-info .ib-meta-row { grid-template-columns: 1fr auto; }
 }
 `;
