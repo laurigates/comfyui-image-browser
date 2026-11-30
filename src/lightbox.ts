@@ -104,6 +104,13 @@ export interface LightboxDeps<F> {
   /** Persist a rating. Resolves to the rating the server confirmed. */
   rate: (f: F, next: number) => Promise<number>;
   canDelete: (f: F) => boolean;
+  /**
+   * Whether the viewer owns the keyboard right now. Omit it and it always does.
+   * A docked browser sits beside a live canvas, so its keys belong to the viewer
+   * only while the user's last pointer landed inside the panel: Delete on the
+   * canvas is ComfyUI's node-delete, not this file's.
+   */
+  ownsKeys?: () => boolean;
   /** Ask, then delete. Resolves true only when the file is gone. */
   remove: (f: F) => Promise<boolean>;
   /** Safe View: whether this file should be blurred right now. */
@@ -377,6 +384,7 @@ export function openLightbox<F>(start: F, deps: LightboxDeps<F>): LightboxHandle
 
   function onKey(e: KeyboardEvent): void {
     if (busy) return; // the delete question owns the keyboard
+    if (deps.ownsKeys && !deps.ownsKeys()) return; // docked, and the user is on the canvas
     let handled = true;
     if (e.key === "Escape") close();
     else if (e.key === "ArrowLeft") step(-1);

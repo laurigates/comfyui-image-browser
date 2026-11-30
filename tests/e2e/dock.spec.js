@@ -56,6 +56,24 @@ test.describe("desktop", () => {
     expect(Math.round(again.width)).toBe(600);
   });
 
+  test("narrowing the window keeps a strip of canvas beside the panel", async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem(
+        "comfyui-image-browser:dock",
+        JSON.stringify({ docked: true, width: 1600 }),
+      );
+    });
+    await page.setViewportSize({ width: 1920, height: 800 });
+    await openBrowser(page);
+    await waitForFileCards(page, ROOT_FILES);
+    expect(Math.round((await page.locator(DIALOG).boundingBox()).width)).toBe(1600);
+    // Still above the 900px docking query, so the panel stays a panel.
+    await page.setViewportSize({ width: 1100, height: 800 });
+    const box = await page.locator(DIALOG).boundingBox();
+    expect(box.x).toBeGreaterThanOrEqual(320);
+    expect(Math.round(box.x + box.width)).toBe(1100);
+  });
+
   test("the lightbox inside the panel lays its metadata out as a sheet", async ({ page }) => {
     await openBrowser(page);
     await waitForFileCards(page, ROOT_FILES);

@@ -245,6 +245,30 @@ describe("key ownership while docked", () => {
     modal.close();
   });
 
+  it("Delete on the canvas leaves the open lightbox alone and asks nothing", async () => {
+    const modal = await open();
+    toggle(modal).click();
+    document.activeElement?.blur();
+    press(modal.bodyEl);
+    modal.bodyEl.querySelector(".ib-card.is-file .ib-thumb").click();
+    expect(modal.dialog.querySelector(".ib-lb")).not.toBeNull();
+    // ComfyUI's node-delete: the viewer must neither claim it nor ask about the file.
+    press(canvas);
+    const ev = new KeyboardEvent("keydown", { key: "Delete", bubbles: true, cancelable: true });
+    canvas.dispatchEvent(ev);
+    await Promise.resolve();
+    expect(ev.defaultPrevented).toBe(false);
+    expect(modal.dialog.querySelector(".cmp-ov-card")).toBeNull();
+    expect(modal.dialog.querySelector(".ib-lb")).not.toBeNull();
+    // Two-sided: with the pointer back inside the panel, Delete asks.
+    press(modal.dialog);
+    key(modal.dialog, "Delete");
+    await vi.waitFor(() => {
+      if (!modal.dialog.querySelector(".cmp-ov-card")) throw new Error("no confirm");
+    });
+    modal.close();
+  });
+
   it("the gate survives an in-dialog overlay handing the shell's Esc back", async () => {
     const modal = await open();
     toggle(modal).click();
