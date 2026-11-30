@@ -105,6 +105,20 @@
       "before": "  return typeof window.matchMedia === \"function\" && window.matchMedia(INFO_WIDE_QUERY).matches;",
       "after": "  return true;",
       "expect": ["starts closed on a narrow viewport"]
+    },
+    {
+      "label": "a failed metadata read stays cached for the viewer session",
+      "file": "src/lightbox.ts",
+      "before": "        if (metaCache.get(f) === settled) metaCache.delete(f);",
+      "after": "        // (dropped)",
+      "expect": ["retries a failed read on the next visit"]
+    },
+    {
+      "label": "closing the browser leaves the viewer's key handler on document",
+      "file": "src/browser.ts",
+      "before": "      viewer?.dispose();\n      viewer = null;",
+      "after": "      viewer = null;",
+      "expect": ["leaves no viewer listening"]
     }
   ]
 }

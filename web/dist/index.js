@@ -2321,6 +2321,11 @@ function openLightbox(start, deps) {
       }
       p = read;
       metaCache.set(f, p);
+      const settled = p;
+      settled.catch(() => {
+        if (metaCache.get(f) === settled)
+          metaCache.delete(f);
+      });
     }
     info.innerHTML = `<div class="ib-lb-info-head">Metadata</div>${META_LOADING_HTML}`;
     p.then((data) => {
@@ -2538,7 +2543,14 @@ function openLightbox(start, deps) {
   document.addEventListener("keydown", onKey, true);
   shell.dialog.appendChild(root);
   show(start);
-  return { close, current: () => current };
+  function dispose() {
+    if (closed)
+      return;
+    closed = true;
+    document.removeEventListener("keydown", onKey, true);
+    root.remove();
+  }
+  return { close, dispose, current: () => current };
 }
 var CSS4 = `
 .ib-lb {
@@ -2641,6 +2653,15 @@ var CSS4 = `
     }
     .ib-lb.has-info .ib-lb-stage { right: 0; }
     .ib-lb.has-info .ib-lb-next { right: 12px; }
+    /* The sheet covers at most the lower half (above the bar), so lift ‹ ›
+       into the upper quarter: centred, they sat on the sheet's Copy column. */
+    .ib-lb.has-info .ib-lb-nav { top: calc(25% - 22px); }
+}
+/* browser.ts stacks the label above value+Copy at this width with a
+   one-class rule; the two-class desktop columns above would outrank it and
+   squeeze the value into the 72px label track. */
+@media (max-width: 600px) {
+    .ib-lb-info .ib-meta-row { grid-template-columns: 1fr auto; }
 }
 `;
 
@@ -2862,6 +2883,7 @@ function openImageBrowser() {
     state.sortDir = savedSort.dir;
   }
   let disposeBackGuard = null;
+  let viewer = null;
   const modal = openModalShell({
     title: "Image Browser",
     placeholder: "Filter by filename…",
@@ -2876,6 +2898,8 @@ function openImageBrowser() {
       cancelChunkJob();
       scroller.dispose();
       window.removeEventListener("keydown", onWindowKey, true);
+      viewer?.dispose();
+      viewer = null;
       disposeBackGuard?.();
       disposeBackGuard = null;
       disposeSafeView();
@@ -3570,7 +3594,7 @@ function openImageBrowser() {
     if (!prepareFullOpen(f))
       return;
     const rated = new Set;
-    openLightbox(f, {
+    viewer = openLightbox(f, {
       shell: modal,
       files: () => renderedFiles,
       name: (x) => x.name,
@@ -3594,6 +3618,7 @@ function openImageBrowser() {
       openInTab: (x) => openFull(x),
       metadata: (x) => META_EXTS.has((x.ext || "").toLowerCase()) ? fetchMetadata(fileType(x), fileSub(x), x.name, state.absPath) : null,
       onClose: (last) => {
+        viewer = null;
         for (const x of rated) {
           const i = renderedFiles.indexOf(x);
           const row = gridEl.querySelector(`.ib-card[data-idx="${i}"] .ib-stars`);

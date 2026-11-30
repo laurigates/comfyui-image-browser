@@ -464,6 +464,35 @@ describe("metadata panel", () => {
     modal.close();
   });
 
+  it("closing the browser with the viewer up leaves no viewer listening", async () => {
+    stubWide(false);
+    const modal = await open();
+    tap(modal, "c.png");
+    modal.close();
+    // A leaked viewer would still own `i` and read metadata for a dead grid.
+    key(document.body, "i");
+    await new Promise((r) => setTimeout(r, 10));
+    expect(metaReads).toEqual([]);
+  });
+
+  it("retries a failed read on the next visit instead of caching the failure", async () => {
+    stubWide(true);
+    let fail = true;
+    metaResponder = async (name) =>
+      fail ? { ok: false, error: "server busy" } : { ok: true, ...metaFor(name) };
+    const modal = await open();
+    tap(modal, "c.png");
+    await vi.waitFor(() => {
+      if (!info(modal).textContent.includes("server busy")) throw new Error("no error");
+    });
+    fail = false;
+    key(lb(modal), "i");
+    key(lb(modal), "i");
+    await painted(modal, "c.png");
+    expect(metaReads.filter((n) => n === "c.png")).toHaveLength(2);
+    modal.close();
+  });
+
   it("withholds a Safe View match's metadata until it is revealed", async () => {
     stubWide(true);
     stubSettings({ [SAFE_VIEW_SETTINGS.keywords]: "nsfw" });
