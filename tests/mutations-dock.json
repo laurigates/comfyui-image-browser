@@ -86,6 +86,13 @@
       "before": "  const max = Math.max(DOCK_MIN_WIDTH, viewport - DOCK_CANVAS_RESERVE);",
       "after": "  const max = Math.max(DOCK_MIN_WIDTH, viewport);",
       "expect": ["keeps the panel usable"]
+    },
+    {
+      "label": "the lightbox ignores the dock, so Delete on the canvas opens a file-delete confirm",
+      "file": "src/lightbox.ts",
+      "before": "    if (deps.ownsKeys && !deps.ownsKeys()) return; // docked, and the user is on the canvas",
+      "after": "    // (dropped)",
+      "expect": ["Delete on the canvas leaves the open lightbox alone"]
     }
   ]
 }

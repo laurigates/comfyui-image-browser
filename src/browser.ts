@@ -1751,6 +1751,7 @@ export function openImageBrowser(): ModalShellController {
         return persistRating(x, next, ratingOf(x));
       },
       canDelete: (x) => canWriteFile(x),
+      ownsKeys: () => dock.ownsKeys(),
       remove: (x) => onDelete(x),
       hidden: (x) => isCardHidden(x, readSafeViewConfig()),
       reveal: (x) => {

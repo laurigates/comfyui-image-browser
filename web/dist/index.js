@@ -2283,6 +2283,7 @@ var DOCK_CSS = `
     .ib-dialog.is-docked {
         left: auto !important; right: 0 !important;
         width: var(--ib-dock-w, 480px) !important;
+        max-width: calc(100vw - ${DOCK_CANVAS_RESERVE}px) !important;
         box-sizing: border-box;
         border-left: 1px solid #3a3a44;
         box-shadow: -8px 0 24px rgba(0, 0, 0, 0.45);
@@ -2661,6 +2662,8 @@ function openLightbox(start, deps) {
   });
   function onKey(e) {
     if (busy)
+      return;
+    if (deps.ownsKeys && !deps.ownsKeys())
       return;
     let handled = true;
     if (e.key === "Escape")
@@ -3763,6 +3766,7 @@ function openImageBrowser() {
         return persistRating(x, next, ratingOf(x));
       },
       canDelete: (x) => canWriteFile(x),
+      ownsKeys: () => dock.ownsKeys(),
       remove: (x) => onDelete(x),
       hidden: (x) => isCardHidden(x, readSafeViewConfig()),
       reveal: (x) => {

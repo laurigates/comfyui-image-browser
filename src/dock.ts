@@ -210,6 +210,7 @@ export const DOCK_CSS = `
     .ib-dialog.is-docked {
         left: auto !important; right: 0 !important;
         width: var(--ib-dock-w, 480px) !important;
+        max-width: calc(100vw - ${DOCK_CANVAS_RESERVE}px) !important;
         box-sizing: border-box;
         border-left: 1px solid #3a3a44;
         box-shadow: -8px 0 24px rgba(0, 0, 0, 0.45);
