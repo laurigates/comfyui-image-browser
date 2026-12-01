@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.1.38](https://github.com/laurigates/comfyui-image-browser/compare/comfyui-image-browser-v0.1.37...comfyui-image-browser-v0.1.38) (2026-11-30)
+
+
+### Features
+
+* **browser:** side-panel mode docked beside the canvas ([#144](https://github.com/laurigates/comfyui-image-browser/issues/144)) ([d51e2a9](https://github.com/laurigates/comfyui-image-browser/commit/d51e2a999f6dc05cc4c392ae7c7ad8af07ec1869))
+* **lightbox:** show generation metadata beside the image ([#143](https://github.com/laurigates/comfyui-image-browser/issues/143)) ([43fa9b9](https://github.com/laurigates/comfyui-image-browser/commit/43fa9b98e5e6890675f063b1a0c7b00046ba4587))
+
+
+### Bug Fixes
+
+* **deps:** update dependency playwright to v1.65.1 ([#146](https://github.com/laurigates/comfyui-image-browser/issues/146)) ([bac0556](https://github.com/laurigates/comfyui-image-browser/commit/bac0556721a8cce35f3bf03c7e570332cc9ad95e))
+
+
+### Miscellaneous
+
+* **deps:** update dependency virtualenv to v21.14.13 [security] ([#145](https://github.com/laurigates/comfyui-image-browser/issues/145)) ([1abdc2d](https://github.com/laurigates/comfyui-image-browser/commit/1abdc2dbaae20d710bd40652e5105def909ff367))
+
 ## [0.1.37](https://github.com/laurigates/comfyui-image-browser/compare/comfyui-image-browser-v0.1.36...comfyui-image-browser-v0.1.37) (2026-11-26)
 
 
