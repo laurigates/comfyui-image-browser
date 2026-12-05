@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.39](https://github.com/laurigates/comfyui-image-browser/compare/comfyui-image-browser-v0.1.38...comfyui-image-browser-v0.1.39) (2026-12-05)
+
+
+### Miscellaneous
+
+* **deps:** lock file maintenance ([#148](https://github.com/laurigates/comfyui-image-browser/issues/148)) ([1e06944](https://github.com/laurigates/comfyui-image-browser/commit/1e06944d445aae3a46adbd5d4a386161c3c83788))
+
 ## [0.1.38](https://github.com/laurigates/comfyui-image-browser/compare/comfyui-image-browser-v0.1.37...comfyui-image-browser-v0.1.38) (2026-11-30)
 
 
