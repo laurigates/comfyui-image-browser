@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.40](https://github.com/laurigates/comfyui-image-browser/compare/comfyui-image-browser-v0.1.39...comfyui-image-browser-v0.1.40) (2026-12-09)
+
+
+### Miscellaneous
+
+* **claude:** reconcile Claude Code config with the repo baseline ([#153](https://github.com/laurigates/comfyui-image-browser/issues/153)) ([cc0cbb0](https://github.com/laurigates/comfyui-image-browser/commit/cc0cbb07294adae35aa1c22109a1c28971e55a87))
+
 ## [0.1.39](https://github.com/laurigates/comfyui-image-browser/compare/comfyui-image-browser-v0.1.38...comfyui-image-browser-v0.1.39) (2026-12-05)
 
 
