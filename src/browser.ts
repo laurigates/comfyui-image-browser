@@ -659,6 +659,20 @@ export function openImageBrowser(): ModalShellController {
 
   // Touch entry point into multi-select — the keyboard path (Space / v) has no
   // affordance on a phone. Hidden on the browse-only path tab (renderTabs).
+  // Match the backend's mutation cap without broadening filesystem permissions.
+  const selectionBatchLimit = 200;
+  const selectBatchEl = document.createElement("button");
+  selectBatchEl.type = "button";
+  selectBatchEl.className = "ib-control ib-select-batch";
+  selectBatchEl.textContent = "Select first 200";
+  selectBatchEl.title = "Replace selection with up to 200 matching files in the current sort order";
+  const clearSelectionEl = document.createElement("button");
+  clearSelectionEl.type = "button";
+  clearSelectionEl.className = "ib-control ib-clear-selection";
+  clearSelectionEl.textContent = "Clear selection";
+  clearSelectionEl.hidden = true;
+  clearSelectionEl.style.display = "none";
+
   const selectToggleEl = document.createElement("button");
   selectToggleEl.type = "button";
   selectToggleEl.className = "ib-control ib-icon ib-select-toggle";
@@ -813,6 +827,8 @@ export function openImageBrowser(): ModalShellController {
     crumbsEl,
     viewToggleEl,
     selectToggleEl,
+    selectBatchEl,
+    clearSelectionEl,
     pinToggleEl,
     newFolderEl,
     uploadEl,
@@ -1271,6 +1287,11 @@ export function openImageBrowser(): ModalShellController {
     renderGrid();
   });
   selectToggleEl.addEventListener("click", () => setSelectMode(!selectMode));
+  selectBatchEl.addEventListener("click", () => {
+    setSelectMode(true);
+    selectAllVisible();
+  });
+  clearSelectionEl.addEventListener("click", clearSelection);
   pinToggleEl.addEventListener("click", () => void toggleFolderPinHere());
   pruneEl.addEventListener("click", () => void onPruneMissing());
   pinsEl.addEventListener("click", (e) => {
@@ -2180,6 +2201,8 @@ export function openImageBrowser(): ModalShellController {
     // predicate as the per-card canWriteFile().
     const canWrite = SANDBOXED_TYPES.includes(state.type);
     selectToggleEl.style.display = canSelectHere() ? "" : "none";
+    selectBatchEl.hidden = !canSelectHere();
+    selectBatchEl.style.display = canSelectHere() ? "" : "none";
     newFolderEl.style.display = canWrite ? "" : "none";
     uploadEl.style.display = canWrite ? "" : "none";
     viewToggleEl.style.display = canWrite ? "" : "none";
@@ -2606,6 +2629,12 @@ export function openImageBrowser(): ModalShellController {
       files = sortFiles(files, state.sortKey, state.sortDir);
     }
     renderedFiles = files;
+    const selectableCount = files.filter(canWriteFile).length;
+    selectBatchEl.textContent =
+      selectableCount <= selectionBatchLimit
+        ? `Select all (${selectableCount})`
+        : `Select first ${selectionBatchLimit}`;
+    selectBatchEl.disabled = selectableCount === 0;
     if (files.length === 0) focusIndex = -1;
     else if (focusIndex < 0) focusIndex = 0;
     else if (focusIndex >= files.length) focusIndex = files.length - 1;
@@ -3178,6 +3207,8 @@ export function openImageBrowser(): ModalShellController {
     const n = selected.size;
     selectedBadge.style.display = n > 0 ? "inline" : "none";
     selectedBadge.textContent = n > 0 ? `${n} selected` : "";
+    clearSelectionEl.hidden = n === 0;
+    clearSelectionEl.style.display = n === 0 ? "none" : "";
     selBar.classList.toggle("is-visible", n > 0);
     selBarCount.textContent = `${n} selected`;
   }
@@ -3194,6 +3225,8 @@ export function openImageBrowser(): ModalShellController {
   // roots, so a location-level `state.type` guard would refuse the whole view
   // and a location-level key would file every card under "pinned:".
   function selectFile(f: ListingFile): void {
+    const key = selectionKey(fileType(f), fileSub(f), f.name);
+    if (!selected.has(key) && selected.size >= selectionBatchLimit) return;
     const sub = fileSub(f);
     selected.set(selectionKey(fileType(f), sub, f.name), {
       file: f,
@@ -3207,7 +3240,14 @@ export function openImageBrowser(): ModalShellController {
     if (!f || !canWriteFile(f)) return;
     const key = selectionKey(fileType(f), fileSub(f), f.name);
     if (selected.has(key)) selected.delete(key);
-    else selectFile(f);
+    else if (selected.size >= selectionBatchLimit) {
+      notify({
+        severity: "info",
+        summary: "Selection limit",
+        detail: "Select up to 200 files per batch. Clear the selection to start another batch.",
+      });
+      return;
+    } else selectFile(f);
     refreshSelectionClasses();
     updateSelectedCount();
   }
@@ -3238,9 +3278,13 @@ export function openImageBrowser(): ModalShellController {
   }
 
   function selectAllVisible(): void {
+    if (!canSelectHere()) return;
+    // Start a fresh batch, including when the previous selection spans folders.
+    selected.clear();
     for (const f of renderedFiles) {
       if (!canWriteFile(f)) continue;
       selectFile(f);
+      if (selected.size === selectionBatchLimit) break;
     }
     refreshSelectionClasses();
     updateSelectedCount();

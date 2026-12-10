@@ -376,3 +376,8 @@ files is still read in full.
 ## License
 
 MIT — see `LICENSE`.
+
+
+### Select a batch without a keyboard
+
+The toolbar offers **Select all (N)** for up to 200 matching files, or **Select first 200** for larger results. The button replaces the previous selection with files from the current filtered and sorted results, including cards not yet painted by the grid. It does not select folders or files outside those results. **Clear selection** starts over. After deleting or moving a batch, click the button again for the next batch. Keyboard, range and touch selection use the same 200-file ceiling as the backend mutation endpoints; deletion still requires confirmation.

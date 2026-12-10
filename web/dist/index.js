@@ -3096,6 +3096,18 @@ function openImageBrowser() {
   viewToggleEl.className = "ib-control ib-icon ib-view-toggle";
   viewToggleEl.title = "Flat view (all subfolders)";
   viewToggleEl.textContent = "≣";
+  const selectionBatchLimit = 200;
+  const selectBatchEl = document.createElement("button");
+  selectBatchEl.type = "button";
+  selectBatchEl.className = "ib-control ib-select-batch";
+  selectBatchEl.textContent = "Select first 200";
+  selectBatchEl.title = "Replace selection with up to 200 matching files in the current sort order";
+  const clearSelectionEl = document.createElement("button");
+  clearSelectionEl.type = "button";
+  clearSelectionEl.className = "ib-control ib-clear-selection";
+  clearSelectionEl.textContent = "Clear selection";
+  clearSelectionEl.hidden = true;
+  clearSelectionEl.style.display = "none";
   const selectToggleEl = document.createElement("button");
   selectToggleEl.type = "button";
   selectToggleEl.className = "ib-control ib-icon ib-select-toggle";
@@ -3178,7 +3190,7 @@ function openImageBrowser() {
   loadNoteEl.className = "ib-load-note";
   loadNoteEl.setAttribute("role", "status");
   loadNoteEl.hidden = true;
-  modal.toolbarEl.append(tabsEl, crumbsEl, viewToggleEl, selectToggleEl, pinToggleEl, newFolderEl, uploadEl, uploadInputEl, pruneEl, safeToggleEl, scanPillEl, sortEl, refreshEl, filterEl, pinsEl, loadNoteEl);
+  modal.toolbarEl.append(tabsEl, crumbsEl, viewToggleEl, selectToggleEl, selectBatchEl, clearSelectionEl, pinToggleEl, newFolderEl, uploadEl, uploadInputEl, pruneEl, safeToggleEl, scanPillEl, sortEl, refreshEl, filterEl, pinsEl, loadNoteEl);
   const gridEl = document.createElement("div");
   gridEl.className = "ib-grid";
   root.appendChild(gridEl);
@@ -3420,6 +3432,11 @@ function openImageBrowser() {
     renderGrid();
   });
   selectToggleEl.addEventListener("click", () => setSelectMode(!selectMode));
+  selectBatchEl.addEventListener("click", () => {
+    setSelectMode(true);
+    selectAllVisible();
+  });
+  clearSelectionEl.addEventListener("click", clearSelection);
   pinToggleEl.addEventListener("click", () => void toggleFolderPinHere());
   pruneEl.addEventListener("click", () => void onPruneMissing());
   pinsEl.addEventListener("click", (e) => {
@@ -4072,6 +4089,8 @@ function openImageBrowser() {
     }
     const canWrite = SANDBOXED_TYPES2.includes(state.type);
     selectToggleEl.style.display = canSelectHere() ? "" : "none";
+    selectBatchEl.hidden = !canSelectHere();
+    selectBatchEl.style.display = canSelectHere() ? "" : "none";
     newFolderEl.style.display = canWrite ? "" : "none";
     uploadEl.style.display = canWrite ? "" : "none";
     viewToggleEl.style.display = canWrite ? "" : "none";
@@ -4339,6 +4358,9 @@ function openImageBrowser() {
       files = sortFiles(files, state.sortKey, state.sortDir);
     }
     renderedFiles = files;
+    const selectableCount = files.filter(canWriteFile).length;
+    selectBatchEl.textContent = selectableCount <= selectionBatchLimit ? `Select all (${selectableCount})` : `Select first ${selectionBatchLimit}`;
+    selectBatchEl.disabled = selectableCount === 0;
     if (files.length === 0)
       focusIndex = -1;
     else if (focusIndex < 0)
@@ -4629,6 +4651,8 @@ ${when}`;
     const n = selected.size;
     selectedBadge.style.display = n > 0 ? "inline" : "none";
     selectedBadge.textContent = n > 0 ? `${n} selected` : "";
+    clearSelectionEl.hidden = n === 0;
+    clearSelectionEl.style.display = n === 0 ? "none" : "";
     selBar.classList.toggle("is-visible", n > 0);
     selBarCount.textContent = `${n} selected`;
   }
@@ -4640,6 +4664,9 @@ ${when}`;
     modal.dialog.classList.toggle("is-selecting", on);
   }
   function selectFile(f) {
+    const key = selectionKey(fileType(f), fileSub(f), f.name);
+    if (!selected.has(key) && selected.size >= selectionBatchLimit)
+      return;
     const sub = fileSub(f);
     selected.set(selectionKey(fileType(f), sub, f.name), {
       file: f,
@@ -4654,7 +4681,14 @@ ${when}`;
     const key = selectionKey(fileType(f), fileSub(f), f.name);
     if (selected.has(key))
       selected.delete(key);
-    else
+    else if (selected.size >= selectionBatchLimit) {
+      notify({
+        severity: "info",
+        summary: "Selection limit",
+        detail: "Select up to 200 files per batch. Clear the selection to start another batch."
+      });
+      return;
+    } else
       selectFile(f);
     refreshSelectionClasses();
     updateSelectedCount();
@@ -4687,10 +4721,15 @@ ${when}`;
     updateSelectedCount();
   }
   function selectAllVisible() {
+    if (!canSelectHere())
+      return;
+    selected.clear();
     for (const f of renderedFiles) {
       if (!canWriteFile(f))
         continue;
       selectFile(f);
+      if (selected.size === selectionBatchLimit)
+        break;
     }
     refreshSelectionClasses();
     updateSelectedCount();

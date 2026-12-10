@@ -2014,3 +2014,51 @@ describe("Touch Tools hub registration", () => {
     expect(getHubEntries().filter((r) => r.id === "image-browser.open").length).toBe(1);
   });
 });
+
+describe("bounded toolbar selection", () => {
+  afterEach(async () => {
+    document.querySelector(".ib-dialog")?.querySelector(".cmp-close")?.click();
+    vi.unstubAllGlobals();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  });
+
+  it("selects all files in a small result and can clear with a visible button", async () => {
+    stubListing({ files: TWO_FILES });
+    const modal = openShell();
+    await openLoaded(modal);
+    const select = modal.toolbarEl.querySelector(".ib-select-batch");
+    const clear = modal.toolbarEl.querySelector(".ib-clear-selection");
+    expect(select.textContent).toBe("Select all (2)");
+    expect(clear.hidden).toBe(true);
+    select.click();
+    expect(modal.dialog.querySelector(".ib-selbar-count").textContent).toBe("2 selected");
+    expect(clear.hidden).toBe(false);
+    clear.click();
+    expect(modal.bodyEl.querySelectorAll(".ib-card.is-selected").length).toBe(0);
+    expect(clear.hidden).toBe(true);
+    modal.close();
+  });
+
+  it("selects only 200 from a larger result, including cards rendered in later chunks", async () => {
+    const files = Array.from({ length: 245 }, (_, index) => ({
+      ...TWO_FILES[0],
+      name: `item-${index}.png`,
+      mtime: index,
+    }));
+    stubListing({ files });
+    const modal = openShell();
+    await openLoaded(modal);
+    const select = modal.toolbarEl.querySelector(".ib-select-batch");
+    expect(select.textContent).toBe("Select first 200");
+    select.click();
+    expect(modal.dialog.querySelector(".ib-selbar-count").textContent).toBe("200 selected");
+    await vi.waitFor(() =>
+      expect(modal.bodyEl.querySelectorAll(".ib-card.is-selected").length).toBe(200),
+    );
+    modal.bodyEl.querySelector(".ib-card.is-file:not(.is-selected) .ib-check").click();
+    expect(modal.dialog.querySelector(".ib-selbar-count").textContent).toBe("200 selected");
+    select.click();
+    expect(modal.dialog.querySelector(".ib-selbar-count").textContent).toBe("200 selected");
+    modal.close();
+  });
+});
