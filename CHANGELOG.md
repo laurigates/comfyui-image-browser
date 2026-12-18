@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.1.41](https://github.com/laurigates/comfyui-image-browser/compare/comfyui-image-browser-v0.1.40...comfyui-image-browser-v0.1.41) (2026-12-18)
+
+
+### Bug Fixes
+
+* **deps:** update playwright monorepo to v1.65.2 ([#152](https://github.com/laurigates/comfyui-image-browser/issues/152)) ([53822d9](https://github.com/laurigates/comfyui-image-browser/commit/53822d983e4a5595543506b1cf77d1acef94ebd7))
+
+
+### Miscellaneous
+
+* **claude:** reconcile Claude Code config with the repo baseline ([#156](https://github.com/laurigates/comfyui-image-browser/issues/156)) ([4cdc153](https://github.com/laurigates/comfyui-image-browser/commit/4cdc15365ae4f60bc8a7f3d26ec21fe17f7091fd))
+* **deps:** update dependency filelock to v4.3.0 [security] ([#151](https://github.com/laurigates/comfyui-image-browser/issues/151)) ([93360f2](https://github.com/laurigates/comfyui-image-browser/commit/93360f2fdb53bc875caa5d5acf8265575eadf0e9))
+
 ## [0.1.40](https://github.com/laurigates/comfyui-image-browser/compare/comfyui-image-browser-v0.1.39...comfyui-image-browser-v0.1.40) (2026-12-09)
 
 
