@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.42](https://github.com/laurigates/comfyui-image-browser/compare/comfyui-image-browser-v0.1.41...comfyui-image-browser-v0.1.42) (2026-12-23)
+
+
+### Miscellaneous
+
+* **deps:** update dependency filelock to v4.3.0 [security] ([#159](https://github.com/laurigates/comfyui-image-browser/issues/159)) ([6d978ac](https://github.com/laurigates/comfyui-image-browser/commit/6d978acf600a04328ac227d9457aa9ddc53d4898))
+
 ## [0.1.41](https://github.com/laurigates/comfyui-image-browser/compare/comfyui-image-browser-v0.1.40...comfyui-image-browser-v0.1.41) (2026-12-18)
 
 
