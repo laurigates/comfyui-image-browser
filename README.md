@@ -94,7 +94,8 @@ manage without leaving ComfyUI.
   - **✎ Rename** — in place (extension preserved).
   - **⇄ Move** — into another root or subfolder via a destination picker.
   - **⬆︎ Upload** — toolbar button; pick images or videos (on a phone, from the
-    camera roll) and they land in the folder you are looking at. An existing
+    camera roll) and they land in the folder you are looking at. On a desktop
+    you can also drop files onto the browser. An existing
     name is refused, never overwritten; unsupported types (e.g. `.heic`) are
     named in the error while the rest still land.
 - **📌 Pin** folders *and* individual files. A pinned folder becomes a one-tap

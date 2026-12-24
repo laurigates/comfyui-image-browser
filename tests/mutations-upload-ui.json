@@ -88,6 +88,60 @@
       "expect": [
         "opens the picker from the button"
       ]
+    },
+    {
+      "label": "DROP: ComfyUI still sees the drop",
+      "file": "src/drop-upload.ts",
+      "before": "    e.stopPropagation();\n",
+      "after": "",
+      "expect": [
+        "keeps the drop from ComfyUI"
+      ]
+    },
+    {
+      "label": "DROP: default not prevented",
+      "file": "src/drop-upload.ts",
+      "before": "    e.preventDefault();\n",
+      "after": "",
+      "expect": [
+        "uploads dropped files to the current folder"
+      ]
+    },
+    {
+      "label": "DROP: a dragged thumbnail is re-uploaded",
+      "file": "src/drop-upload.ts",
+      "before": "    return ownDrag?.isConnected ? null : deps.destination();\n",
+      "after": "    return deps.destination();\n",
+      "expect": [
+        "does not re-upload a thumbnail"
+      ]
+    },
+    {
+      "label": "DROP: folders are posted as files",
+      "file": "src/drop-upload.ts",
+      "before": "    if (entry?.isDirectory) {\n",
+      "after": "    if (false && entry?.isDirectory) {\n",
+      "expect": [
+        "skips a dropped folder by name"
+      ]
+    },
+    {
+      "label": "DROP: text drags are swallowed too",
+      "file": "src/drop-upload.ts",
+      "before": "!!e.dataTransfer?.types.includes(\"Files\")",
+      "after": "!!e.dataTransfer",
+      "expect": [
+        "leaves a text drag alone"
+      ]
+    },
+    {
+      "label": "DROP: allowed under an overlay",
+      "file": "src/browser.ts",
+      "before": "SANDBOXED_TYPES.includes(state.type) && !modal.dialog.querySelector(\".cmp-ov-backdrop\")\n",
+      "after": "SANDBOXED_TYPES.includes(state.type)\n",
+      "expect": [
+        "refuses while an overlay is up"
+      ]
     }
   ]
 }
