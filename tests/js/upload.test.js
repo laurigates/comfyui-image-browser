@@ -17,7 +17,7 @@
 // jsdom cannot open a file picker, so selecting files is simulated the way the
 // browser delivers them: the input's `files` list is set and `change` fires on
 // the input itself.
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { openShell } from "../../src/index.ts";
 
 const FILES = [{ name: "a.png", ext: ".png", mtime: 2, size: 10, width: 8, height: 8, rating: 0 }];
@@ -267,6 +267,146 @@ describe("upload control — request and outcome", () => {
     pick(modal, []);
     await new Promise((r) => setTimeout(r, 30));
     expect(calls.some((c) => c.url.includes("/image_browser/upload"))).toBe(false);
+    modal.close();
+  });
+});
+
+// jsdom has no DragEvent, so a drop is an Event carrying a stand-in
+// `dataTransfer`. tests/e2e/drop-upload.spec.js drives the real one.
+function drag(el, type, { files = [], folders = [], types = ["Files"] } = {}) {
+  const items = [
+    ...files.map((f) => ({
+      kind: "file",
+      webkitGetAsEntry: () => ({ isDirectory: false, name: f.name }),
+      getAsFile: () => f,
+    })),
+    ...folders.map((name) => ({
+      kind: "file",
+      webkitGetAsEntry: () => ({ isDirectory: true, name }),
+      getAsFile: () => new File([], name),
+    })),
+  ];
+  const e = new Event(type, { bubbles: true, cancelable: true });
+  e.dataTransfer = { types, items, dropEffect: "" };
+  el.dispatchEvent(e);
+  return e;
+}
+
+const uploads = (calls) => calls.filter((c) => c.url.includes("/image_browser/upload"));
+const tick = () => new Promise((r) => setTimeout(r, 30));
+
+describe("drag-and-drop upload", () => {
+  // What ComfyUI does: a `drop` listener on document.
+  const onDocDrop = vi.fn();
+  beforeEach(() => {
+    onDocDrop.mockClear();
+    document.addEventListener("drop", onDocDrop);
+  });
+  afterEach(() => document.removeEventListener("drop", onDocDrop));
+
+  it("uploads dropped files to the current folder and keeps the drop from ComfyUI", async () => {
+    const calls = [];
+    vi.stubGlobal("fetch", uploadFetch(calls));
+    const modal = await openLoaded();
+    const hint = modal.dialog.querySelector(".ib-drop-hint");
+    const card = modal.bodyEl.querySelector(".ib-card.is-file");
+
+    const over = drag(card, "dragover");
+    expect(over.dataTransfer.dropEffect).toBe("copy");
+    expect(hint.hidden).toBe(false);
+    expect(hint.textContent).toContain("output");
+
+    const e = drag(card, "drop", { files: [new File(["a"], "a1.png"), new File(["b"], "b1.png")] });
+    expect(e.defaultPrevented).toBe(true);
+    expect(onDocDrop).not.toHaveBeenCalled();
+    expect(hint.hidden).toBe(true);
+    const body = uploads(calls)[0].init.body;
+    expect(body.get("type")).toBe("output");
+    expect(body.getAll("file").map((f) => f.name)).toEqual(["a1.png", "b1.png"]);
+
+    // Outside the dialog (the canvas beside a docked panel) it is ComfyUI's.
+    drag(document.body, "drop", { files: [new File(["c"], "c1.png")] });
+    expect(onDocDrop).toHaveBeenCalledTimes(1);
+    expect(uploads(calls)).toHaveLength(1);
+    await tick();
+    modal.close();
+  });
+
+  it("refuses on a read-only tab, and still keeps the drop from ComfyUI", async () => {
+    const calls = [];
+    vi.stubGlobal("fetch", uploadFetch(calls));
+    const modal = await openLoaded();
+    modal.dialog.querySelector('.ib-tab[data-type="path"]').click();
+    await tick();
+    const over = drag(modal.bodyEl, "dragover");
+    expect(over.dataTransfer.dropEffect).toBe("none");
+    expect(modal.dialog.querySelector(".ib-drop-hint").hidden).toBe(true);
+    drag(modal.bodyEl, "drop", { files: [new File(["a"], "a1.png")] });
+    await tick();
+    expect(onDocDrop).not.toHaveBeenCalled();
+    expect(uploads(calls)).toHaveLength(0);
+
+    modal.dialog.querySelector('.ib-tab[data-type="input"]').click();
+    await tick();
+    drag(modal.bodyEl, "drop", { files: [new File(["a"], "a1.png")] });
+    expect(uploads(calls)).toHaveLength(1);
+    await tick();
+    modal.close();
+  });
+
+  it("refuses while an overlay is up", async () => {
+    const calls = [];
+    vi.stubGlobal("fetch", uploadFetch(calls));
+    const modal = await openLoaded();
+    const ov = document.createElement("div");
+    ov.className = "cmp-ov-backdrop";
+    modal.dialog.appendChild(ov);
+    drag(ov, "drop", { files: [new File(["a"], "a1.png")] });
+    expect(uploads(calls)).toHaveLength(0);
+    ov.remove();
+    drag(modal.bodyEl, "drop", { files: [new File(["a"], "a1.png")] });
+    expect(uploads(calls)).toHaveLength(1);
+    await tick();
+    modal.close();
+  });
+
+  it("does not re-upload a thumbnail dragged within the browser", async () => {
+    const calls = [];
+    vi.stubGlobal("fetch", uploadFetch(calls));
+    const modal = await openLoaded();
+    const card = modal.bodyEl.querySelector(".ib-card.is-file");
+    drag(card, "dragstart");
+    drag(modal.bodyEl, "drop", { files: [new File(["a"], "a.png")] });
+    expect(uploads(calls)).toHaveLength(0);
+    drag(card, "dragend");
+    drag(modal.bodyEl, "drop", { files: [new File(["a"], "a1.png")] });
+    expect(uploads(calls)).toHaveLength(1);
+    await tick();
+    modal.close();
+  });
+
+  it("skips a dropped folder by name and uploads the files beside it", async () => {
+    const calls = [];
+    vi.stubGlobal("fetch", uploadFetch(calls));
+    const modal = await openLoaded();
+    drag(modal.bodyEl, "drop", { files: [new File(["a"], "a1.png")], folders: ["holiday"] });
+    expect(
+      uploads(calls)[0]
+        .init.body.getAll("file")
+        .map((f) => f.name),
+    ).toEqual(["a1.png"]);
+    await vi.waitFor(() => {
+      if (!toastText().includes("holiday")) throw new Error("folder not named");
+    });
+    await tick();
+    modal.close();
+  });
+
+  it("leaves a text drag alone, so the search box still takes one", async () => {
+    vi.stubGlobal("fetch", uploadFetch([]));
+    const modal = await openLoaded();
+    expect(drag(modal.bodyEl, "drop", { types: ["text/plain"] }).defaultPrevented).toBe(false);
+    expect(drag(modal.bodyEl, "dragover").defaultPrevented).toBe(true);
     modal.close();
   });
 });
