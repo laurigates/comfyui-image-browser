@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.1.43](https://github.com/laurigates/comfyui-image-browser/compare/comfyui-image-browser-v0.1.42...comfyui-image-browser-v0.1.43) (2026-12-24)
+
+
+### Features
+
+* **browser:** upload files dropped onto the browser ([03b6f77](https://github.com/laurigates/comfyui-image-browser/commit/03b6f77540bf9fd5fca6fe3adafdccef78ea2ca3)), refs [#105](https://github.com/laurigates/comfyui-image-browser/issues/105)
+
+
+### Bug Fixes
+
+* **deps:** update playwright monorepo to v1.66.0 ([#161](https://github.com/laurigates/comfyui-image-browser/issues/161)) ([9f393aa](https://github.com/laurigates/comfyui-image-browser/commit/9f393aad5f6805d12e5acf6500ec8b599817c204))
+
+
+### Miscellaneous
+
+* **deps:** update all non-major dependencies ([#127](https://github.com/laurigates/comfyui-image-browser/issues/127)) ([5ba2e2b](https://github.com/laurigates/comfyui-image-browser/commit/5ba2e2b15c4b3357bb9df2871357b9dd74167904))
+* **deps:** update ruff to v0.17.7 ([#160](https://github.com/laurigates/comfyui-image-browser/issues/160)) ([a09abdf](https://github.com/laurigates/comfyui-image-browser/commit/a09abdfc35b2ff091c10163fdab43153939c81ca))
+
 ## [0.1.42](https://github.com/laurigates/comfyui-image-browser/compare/comfyui-image-browser-v0.1.41...comfyui-image-browser-v0.1.42) (2026-12-23)
 
 
