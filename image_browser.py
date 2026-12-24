@@ -1500,7 +1500,7 @@ async def image_browser_list(request: web.Request) -> web.Response:
                             # matters: leaving the card would keep a visible
                             # (and now empty) doorway labelled with exactly the
                             # word the user asked not to see. The consequence,
-                            # stated in the README, is that a blandly-named
+                            # stated in docs/safe-view.md, is that a blandly-named
                             # folder full of sensitive files is caught in flat
                             # view — which lists the files — not in folder view.
                             if is_safe_match(hide_keywords, entry.name):
