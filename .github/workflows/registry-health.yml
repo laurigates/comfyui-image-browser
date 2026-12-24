@@ -47,7 +47,7 @@ jobs:
     name: Check registry release status
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6.1.0
+      - uses: actions/checkout@v6
 
       - name: Evaluate registry status
         env:
