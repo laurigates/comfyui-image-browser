@@ -2297,6 +2297,73 @@ var DOCK_CSS = `
 }
 `;
 
+// src/drop-upload.ts
+var carriesFiles = (e) => !!e.dataTransfer?.types.includes("Files");
+function splitDrop(dt) {
+  const files = [];
+  const folders = [];
+  for (const item of Array.from(dt.items)) {
+    if (item.kind !== "file")
+      continue;
+    const entry = item.webkitGetAsEntry?.();
+    if (entry?.isDirectory) {
+      folders.push(entry.name);
+      continue;
+    }
+    const file = item.getAsFile();
+    if (file)
+      files.push(file);
+  }
+  return { files, folders };
+}
+function installDropUpload(deps) {
+  const { dialog } = deps;
+  const hint = document.createElement("div");
+  hint.className = "ib-drop-hint";
+  hint.hidden = true;
+  dialog.appendChild(hint);
+  let ownDrag = null;
+  dialog.addEventListener("dragstart", (e) => {
+    ownDrag = e.target instanceof Element ? e.target : null;
+  });
+  dialog.addEventListener("dragend", () => {
+    ownDrag = null;
+  });
+  const claim = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    return ownDrag?.isConnected ? null : deps.destination();
+  };
+  const onOver = (e) => {
+    if (!carriesFiles(e))
+      return;
+    const where = claim(e);
+    if (e.dataTransfer)
+      e.dataTransfer.dropEffect = where === null ? "none" : "copy";
+    hint.hidden = where === null;
+    if (where !== null)
+      hint.textContent = `Drop to upload to ${where}`;
+  };
+  dialog.addEventListener("dragenter", onOver);
+  dialog.addEventListener("dragover", onOver);
+  dialog.addEventListener("dragleave", (e) => {
+    if (!(e.relatedTarget instanceof Node && dialog.contains(e.relatedTarget)))
+      hint.hidden = true;
+  });
+  dialog.addEventListener("drop", (e) => {
+    hint.hidden = true;
+    if (!carriesFiles(e) || !e.dataTransfer)
+      return;
+    if (claim(e) === null)
+      return;
+    const { files, folders } = splitDrop(e.dataTransfer);
+    if (folders.length > 0)
+      deps.onFolders(folders);
+    if (files.length > 0)
+      deps.onFiles(files);
+  });
+}
+
 // src/label.ts
 var COUNTER_RE = /_\d{2,6}_?$/;
 var TIME_PREFIX_RE = /^\d{6}_/;
@@ -3387,6 +3454,16 @@ function openImageBrowser() {
     const files = Array.from(uploadInputEl.files ?? []);
     if (files.length > 0)
       onUpload(files);
+  });
+  installDropUpload({
+    dialog: modal.dialog,
+    destination: () => SANDBOXED_TYPES2.includes(state.type) && !modal.dialog.querySelector(".cmp-ov-backdrop") ? locationLabel() : null,
+    onFiles: (files) => void onUpload(files),
+    onFolders: (names) => notify({
+      severity: "warn",
+      summary: "Folders can't be uploaded",
+      detail: `Skipped: ${names.join(", ")}. Open the folder and drop its files instead.`
+    })
   });
   viewToggleEl.addEventListener("click", () => {
     if (!SANDBOXED_TYPES2.includes(state.type))
@@ -4861,12 +4938,15 @@ ${when}`;
       reportError("Create folder failed", e);
     }
   }
+  function locationLabel() {
+    return `${state.type}${state.subfolder ? `/${state.subfolder}` : ""}`;
+  }
   async function onUpload(files) {
     if (!SANDBOXED_TYPES2.includes(state.type))
       return;
     const type = state.type;
     const subfolder = state.subfolder;
-    const where = `${type}${subfolder ? `/${subfolder}` : ""}`;
+    const where = locationLabel();
     const ov = openShellOverlay(modal);
     ov.card.innerHTML = `
       <div class="cmp-ov-title">Uploading ${files.length} file(s)…</div>
@@ -5570,6 +5650,15 @@ var BROWSER_CSS = `
   pointer-events: none; overflow: hidden;
 }
 .ib-upload-where { opacity: 0.75; word-break: break-all; }
+/* Shown while files are dragged over the browser. It must never become the
+   drag's target, or its own appearance would fire a dragleave. */
+.ib-drop-hint {
+  position: absolute; inset: 8px; z-index: 5; pointer-events: none;
+  display: flex; align-items: center; justify-content: center; text-align: center;
+  border: 2px dashed #7aa2f7; border-radius: 8px; background: rgba(20, 20, 28, 0.8);
+  color: #fff; font-size: 16px; word-break: break-all;
+}
+.ib-drop-hint[hidden] { display: none; }
 .ib-grid {
     display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
     gap: 10px; padding: 4px;
