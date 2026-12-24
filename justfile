@@ -6,6 +6,11 @@ set positional-arguments
 default:
     @just --list
 
+# Remove caches, installed packages and coverage output (web/dist is committed and stays).
+[group: "build"]
+clean:
+    rm -rf node_modules coverage .pytest_cache .ruff_cache .venv
+
 ##########
 # Quality
 ##########
@@ -40,6 +45,11 @@ format:
 test:
     uv run pytest -v
     bun run test
+
+# Vitest with the coverage thresholds from vitest.config.js, as CI runs it.
+[group: "quality"]
+coverage:
+    bun run test:coverage
 
 # Run the browser suite (Playwright, real Chromium at a phone viewport). This is
 # the only suite that can see the scroll-restore regressions: jsdom performs no
