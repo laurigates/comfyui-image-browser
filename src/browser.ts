@@ -93,6 +93,7 @@ import {
   videoSrcURL,
 } from "./api.js";
 import { DOCK_CSS, installDock } from "./dock.js";
+import { installDropUpload } from "./drop-upload.js";
 import { labelParts } from "./label.js";
 import { type LightboxHandle, openLightbox } from "./lightbox.js";
 import { META_LOADING_HTML, renderMeta, wireMetaCopy } from "./meta-view.js";
@@ -1231,6 +1232,22 @@ export function openImageBrowser(): ModalShellController {
   uploadInputEl.addEventListener("change", () => {
     const files = Array.from(uploadInputEl.files ?? []);
     if (files.length > 0) void onUpload(files);
+  });
+  installDropUpload({
+    dialog: modal.dialog,
+    // Same gate as ⬆︎, plus: nothing lands while an overlay (the lightbox, a
+    // question, a running upload) covers the folder it would land in.
+    destination: () =>
+      SANDBOXED_TYPES.includes(state.type) && !modal.dialog.querySelector(".cmp-ov-backdrop")
+        ? locationLabel()
+        : null,
+    onFiles: (files) => void onUpload(files),
+    onFolders: (names) =>
+      notify({
+        severity: "warn",
+        summary: "Folders can't be uploaded",
+        detail: `Skipped: ${names.join(", ")}. Open the folder and drop its files instead.`,
+      }),
   });
   viewToggleEl.addEventListener("click", () => {
     if (!SANDBOXED_TYPES.includes(state.type)) return;
@@ -3449,8 +3466,13 @@ export function openImageBrowser(): ModalShellController {
     }
   }
 
+  /** The current folder as shown to the user: `output/2026-08-04`. */
+  function locationLabel(): string {
+    return `${state.type}${state.subfolder ? `/${state.subfolder}` : ""}`;
+  }
+
   /**
-   * POST the picked files into the folder the picker was opened from.
+   * POST the picked or dropped files into the folder the picker was opened from.
    *
    * The destination is captured BEFORE the request: the user can change tab or
    * folder while a phone uploads a video, and the files must land where they
@@ -3464,7 +3486,7 @@ export function openImageBrowser(): ModalShellController {
     if (!SANDBOXED_TYPES.includes(state.type)) return;
     const type = state.type;
     const subfolder = state.subfolder;
-    const where = `${type}${subfolder ? `/${subfolder}` : ""}`;
+    const where = locationLabel();
     const ov = openShellOverlay(modal);
     ov.card.innerHTML = `
       <div class="cmp-ov-title">Uploading ${files.length} file(s)…</div>
@@ -4289,6 +4311,15 @@ const BROWSER_CSS = `
   pointer-events: none; overflow: hidden;
 }
 .ib-upload-where { opacity: 0.75; word-break: break-all; }
+/* Shown while files are dragged over the browser. It must never become the
+   drag's target, or its own appearance would fire a dragleave. */
+.ib-drop-hint {
+  position: absolute; inset: 8px; z-index: 5; pointer-events: none;
+  display: flex; align-items: center; justify-content: center; text-align: center;
+  border: 2px dashed #7aa2f7; border-radius: 8px; background: rgba(20, 20, 28, 0.8);
+  color: #fff; font-size: 16px; word-break: break-all;
+}
+.ib-drop-hint[hidden] { display: none; }
 .ib-grid {
     display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
     gap: 10px; padding: 4px;
