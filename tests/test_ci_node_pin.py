@@ -55,7 +55,7 @@ NODE_VERSION_FILE = REPO / ".node-version"
 MIN_NODE_MAJOR = 25
 
 # Commands that reach a Node bin rather than running under bun.
-NODE_DRIVEN_COMMANDS = ("bun run test", "bun run test:e2e")
+NODE_DRIVEN_COMMANDS = ("bun run test", "bun run test:coverage", "bun run test:e2e")
 
 # Jobs that must read .node-version.
 PINNED_JOBS = {"test-js", "test-e2e"}
