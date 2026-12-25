@@ -15,9 +15,9 @@ tests/e2e/test-results/
 playwright-report/
 
 # Editor
-.vscode/*
-!.vscode/settings.json
-!.vscode/extensions.json
+**/.vscode/*
+!/.vscode/settings.json
+!/.vscode/extensions.json
 .idea/
 *.swp
 *.swo
