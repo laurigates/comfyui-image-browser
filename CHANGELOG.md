@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.44](https://github.com/laurigates/comfyui-image-browser/compare/comfyui-image-browser-v0.1.43...comfyui-image-browser-v0.1.44) (2026-12-26)
+
+
+### Miscellaneous
+
+* adopt the shared tooling standard ([#167](https://github.com/laurigates/comfyui-image-browser/issues/167)) ([76f5f52](https://github.com/laurigates/comfyui-image-browser/commit/76f5f52f73f7877efa6cfda0046abc2d07847449))
+
 ## [0.1.43](https://github.com/laurigates/comfyui-image-browser/compare/comfyui-image-browser-v0.1.42...comfyui-image-browser-v0.1.43) (2026-12-24)
 
 
