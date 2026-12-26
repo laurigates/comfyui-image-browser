@@ -6,6 +6,11 @@ set positional-arguments
 default:
     @just --list
 
+# Remove caches, installed packages and coverage output (web/dist is committed and stays).
+[group: "build"]
+clean:
+    rm -rf node_modules coverage .pytest_cache .ruff_cache .venv
+
 ##########
 # Quality
 ##########
@@ -25,21 +30,26 @@ typecheck:
 lint:
     uv run ruff check .
     uv run ruff format --check .
-    bunx @biomejs/biome@2.4.15 check
+    bunx --no-install biome check
 
 # Auto-format Python + TS/JSON.
 [group: "quality"]
 format:
     uv run ruff format .
     uv run ruff check --fix .
-    bunx @biomejs/biome@2.4.15 check --write
+    bunx --no-install biome check --write
 
 # Run the fast test suites (pytest + Vitest). Neither has a layout engine —
 # see `test-e2e` for the half of the behaviour they structurally cannot see.
 [group: "quality"]
 test:
     uv run pytest -v
-    bun run test
+    bun run test:coverage
+
+# Vitest with the coverage thresholds from vitest.config.js, as CI runs it.
+[group: "quality"]
+coverage:
+    bun run test:coverage
 
 # Run the browser suite (Playwright, real Chromium at a phone viewport). This is
 # the only suite that can see the scroll-restore regressions: jsdom performs no

@@ -28,7 +28,7 @@
 // tier. The markup that consumes them lives in browser.ts.
 
 /** A name split for rendering: `head` may be ellipsized, `tail` may not. */
-export interface SplitName {
+interface SplitName {
   head: string;
   tail: string;
 }

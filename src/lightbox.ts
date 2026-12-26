@@ -88,10 +88,10 @@ function saveInfoOpen(open: boolean): void {
 }
 
 /** Minimum horizontal travel, in px, for a swipe to count as navigation. */
-export const SWIPE_MIN_PX = 50;
+const SWIPE_MIN_PX = 50;
 
 /** What the viewer needs from the browser — the file object is opaque here. */
-export interface LightboxDeps<F> {
+interface LightboxDeps<F> {
   shell: ModalShellController;
   /** The grid's files in display order. Read on every step, never cached. */
   files: () => readonly (F | null | undefined)[];

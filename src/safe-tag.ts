@@ -28,14 +28,14 @@
 export const TAG_URL = "/image_browser/tag";
 
 /** Where a file lives — same shape as the kit's `RatingAddress`, deliberately. */
-export interface TagAddress {
+interface TagAddress {
   type: string;
   subfolder: string;
   name: string;
 }
 
 /** The `tags` a listing row carries. Absent on a row from an older backend. */
-export interface TaggedFile {
+interface TaggedFile {
   tags?: readonly string[];
 }
 
@@ -60,11 +60,7 @@ export function hasSensitiveTag(f: TaggedFile, keyword: string): boolean {
  * as `/delete`, `/rename` and `/rating` do (ADR-0002). The caller gates the
  * control on `canWriteFile(f)`, so a path-tab card never reaches here.
  */
-export function tagRequestBody(
-  addr: TagAddress,
-  tag: string,
-  present: boolean,
-): Record<string, unknown> {
+function tagRequestBody(addr: TagAddress, tag: string, present: boolean): Record<string, unknown> {
   return { type: addr.type, subfolder: addr.subfolder, name: addr.name, tag, present };
 }
 

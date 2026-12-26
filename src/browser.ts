@@ -217,7 +217,7 @@ function saveFilter(filter: TypeFilter): void {
 // inside the 382px of grid content a 390px viewport leaves, with slack for a
 // 375px SE. (88px at the existing 10px gap is 382 exactly — zero slack, and it
 // drops to three columns on the smaller phone.)
-export type GridDensity = "dense" | "grid" | "list";
+type GridDensity = "dense" | "grid" | "list";
 const DENSITY_STORAGE_KEY = "comfyui-image-browser:density";
 const VALID_DENSITIES = new Set<string>(["dense", "grid", "list"]);
 
@@ -2592,7 +2592,7 @@ export function openImageBrowser(): ModalShellController {
         // A FOLDER IS MATCHED BY NAME ONLY — it carries no metadata to read.
         // It gets no reveal button: tapping the card still descends into it,
         // which is the reveal, and the files inside are judged on their own
-        // (now-matching) path. The consequence, documented in the README, is
+        // (now-matching) path. The consequence, documented in docs/safe-view.md, is
         // that a blandly-named folder full of sensitive files is caught in flat
         // view — which lists the files — and not in folder view.
         if (isSensitive({ name: d.name }, safeCfg)) {
