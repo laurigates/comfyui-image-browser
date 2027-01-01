@@ -18,6 +18,7 @@ jobs:
   release-please:
     # Pure GitHub-API job (no build) — 1-CPU slim runner is 3x cheaper.
     runs-on: ubuntu-slim
+    timeout-minutes: 10
     steps:
       - name: Generate GitHub App Token
         id: app-token
