@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.45](https://github.com/laurigates/comfyui-image-browser/compare/comfyui-image-browser-v0.1.44...comfyui-image-browser-v0.1.45) (2027-01-02)
+
+
+### Miscellaneous
+
+* **deps:** update dependency ruff to v0.17.8 ([#175](https://github.com/laurigates/comfyui-image-browser/issues/175)) ([55f259a](https://github.com/laurigates/comfyui-image-browser/commit/55f259aaa3a35261f48142194e9955a2140616b8))
+
 ## [0.1.44](https://github.com/laurigates/comfyui-image-browser/compare/comfyui-image-browser-v0.1.43...comfyui-image-browser-v0.1.44) (2026-12-26)
 
 
